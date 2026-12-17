@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steady · Study timer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f5f5f5;font:16px Arial,sans-serif;--yellow:#ffda36;color-scheme:dark}
+header,main,.row,button,nav{display:flex;align-items:center;justify-content:center}
+header{z-index:2;pointer-events:none;position:absolute;top:0;width:100%;padding:clamp(20px,4vw,48px);justify-content:flex-end;font-size:25px;font-weight:700;letter-spacing:-1px}
+.row{gap:12px}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settings{pointer-events:auto}
+button{font:inherit;font-weight:600;cursor:pointer;background:none;border:0;color:inherit;border-radius:40px;height:46px;width:46px;padding:0}
+button:hover{background:#222}
+main{min-height:max(560px,100svh);flex-direction:column;padding:80px 0 45px}
+nav{background:#191919;border-radius:30px;padding:5px;gap:3px}
+nav button{width:102px;height:38px;font-size:15px;color:#aaa}
+nav [aria-pressed=true]{background:#343434;color:var(--yellow);box-shadow:0 1px 5px #172b5217}
+.primary{background:var(--yellow);color:black;width:168px;height:60px;gap:10px;font-size:19px}
+.primary:hover{background:#ffe779}
+#reset{width:60px;height:60px;background:#222;color:var(--yellow)}
+#reset:hover{background:#333}
+dialog{outline:1px solid #444;color:inherit;border:none;border-radius:24px;padding:30px;width:min(340px,92vw);background:#000}
+dialog::backdrop{background:#000b}
+h2{margin:0 0 24px}
+label{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+input{width:80px;padding:10px;border:1px solid #cdd3df;border-radius:10px;font:inherit;color:inherit}
+form .row{margin-top:26px;justify-content:space-between}
+form button{width:90px}
+form .primary{width:110px;height:46px;font-size:16px}
+
+section{width:min(86vw,50svh,440px);min-width:min(280px,86vw);aspect-ratio:1;position:relative;display:grid;place-items:center;color:var(--yellow);margin:32px 0;container-type:inline-size}
+section svg{position:absolute;width:100%;height:100%;pointer-events:none}
+output{cursor:pointer;font:600 25cqw Arial;letter-spacing:-.06em;padding-right:.06em;font-variant-numeric:tabular-nums}
+small,#edit{position:absolute;color:#bbb}
+small{top:26%;text-transform:uppercase;letter-spacing:2px;font:bold 3.5cqw Arial}
+#edit{bottom:20%;font:4cqw Arial;width:34%;height:12%;background:#1b1b1b}
+#edit:hover{background:#333}
+select{font:inherit;padding:8px;border-radius:10px}
+input:disabled{opacity:.35}
+
+main{position:relative}
+aside{position:absolute;left:calc(50% + 260px);width:210px;padding:24px;border:1px solid #282828;border-radius:22px;background:#101010}
+aside h2{font-size:18px;margin:0}
+dl{margin:0}
+dt{font-size:14px;color:#bbb;margin-top:22px}
+dd{margin:6px 0 0;color:var(--yellow);font:bold 26px Arial;font-variant-numeric:tabular-nums}
+#finish{width:auto;color:var(--yellow);margin-top:8px;padding:0 18px}
+[hidden]{display:none}
+@media(max-width:980px){
+aside{position:static;width:min(92vw,420px);margin-top:26px;padding:18px}
+dl{display:flex;justify-content:space-between;gap:12px}
+dt{margin-top:12px;font-size:13px}
+dd{font-size:21px}
+}
+</style>
+<header>
+<button id="settings" aria-label="Timer settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button></header>
+<main>
+<nav aria-label="Timer mode"><button aria-pressed="true">Focus</button><button aria-pressed="false">Rest</button></nav>
+<section>
+<svg viewBox="0 0 400 400" aria-hidden="true">
+<circle cx="200" cy="200" r="194" stroke="#282828" stroke-width="7"/>
+<path id="ring" stroke-width="7" stroke-linecap="butt"/>
+</svg>
+<small>FOCUS</small>
+<output tabindex="0" title="Edit time" role="timer" aria-live="off">25:00</output>
+<button id="edit">Edit time</button>
+</section>
+<div class="row"><button class="primary" id="toggle"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4L19 12 6 20Z"/></svg><span>Start</span></button>
+<button id="reset" aria-label="Reset timer"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button></div>
+<button id="finish" hidden>Finish session</button>
+<aside><h2>Today</h2><dl>
+<div><dt>Time studied</dt><dd id="studied">00:00:00</dd></div>
+<div><dt>Sessions completed</dt><dd id="sessions">0</dd></div>
+</dl></aside>
+</main>
+<dialog><form><h2>Timer settings</h2><label>Focus<select><option>Countdown</option><option>Count up</option></select></label><label>Minutes<input type="number" min="0" max="999" required></label><label>Seconds<input class="sec" type="number" min="0" max="59" required></label><label>Rest<select><option>Countdown</option><option>Count up</option></select></label><label>Minutes<input type="number" min="0" max="999" required></label><label>Seconds<input class="sec" type="number" min="0" max="59" required></label><div class="row"><button type="button">Cancel</button><button class="primary">Save</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s), modes=[...document.querySelectorAll('nav button')], fields=[...document.querySelectorAll('input:not(.sec)')]
+const modal=$('dialog'), action=$('#toggle')
+const secs=[...document.querySelectorAll('.sec')]
+const selects=[...document.querySelectorAll('select')]
+let extra=[0,0],minutes=[25,5],up=[false,false],mode=0,elapsed=0,start=null,audio
+try{
+ const saved=JSON.parse(localStorage.steady)
+ extra=saved.extra||[0,0]
+ minutes=saved.minutes
+ up=saved.up
+}catch{}
+const limit=()=>minutes[mode]*60000+extra[mode]*1000
+let finished=false
+const done=()=>finished || (!up[mode] && elapsed>=limit())
+let day,stats
+function record(from=0,to=0,completed=false){
+ const midnight=new Date().setHours(0,0,0,0)
+ const changed=day!==midnight
+ if(changed){
+  day=midnight
+  stats={day,ms:0,count:0}
+  try{
+   const saved=JSON.parse(localStorage.steadyToday)
+   if(saved.day===day)stats=saved
+  }catch{}
+ }
+ if(to>=day && mode===0){
+  stats.ms+=Math.max(0,to-Math.max(day,from))
+  if(completed)stats.count++
+  try{localStorage.steadyToday=JSON.stringify(stats)}catch{}
+ }else if(!changed)return
+ const n=Math.floor(stats.ms/1000)
+ $('#studied').textContent=[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':')
+ $('#sessions').textContent=stats.count
+}
+record()
+$('#finish').onclick=()=>{
+ tick()
+ if(mode===0 && up[0] && elapsed){
+  const now=Date.now()
+  record(now,now,true)
+  start=null
+  finished=true
+  draw()
+ }
+}
+function draw(){
+ $('#finish').hidden=mode!==0||!up[0]||!elapsed||finished
+ const seconds=up[mode]?Math.floor(elapsed/1000):Math.ceil((limit()-elapsed)/1000)
+ const time=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+ $('output').textContent=time
+ $('output').style.fontSize=time.length>5?100/time.length+'cqw':''
+ $('small').textContent=done()?'COMPLETED':start===null && elapsed?'PAUSED':mode===0?'FOCUS':'REST'
+ const fraction=up[mode]?(elapsed%60000)/60000:1-elapsed/limit()
+ const angle=fraction*2*Math.PI
+ const arc=fraction===1?'M200 6 A194 194 0 1 1 200 394 A194 194 0 1 1 200 6':
+  fraction<=0?'':'M200 6 A194 194 0 '+Number(fraction>.5)+' 1 '+(200+194*Math.sin(angle))+' '+(200-194*Math.cos(angle))
+ $('#ring').setAttribute('d',arc)
+ document.title=time+' · '+modes[mode].textContent+' · Steady'
+ $('span').textContent=start!==null?'Pause':done()?'Restart':elapsed?'Resume':'Start'
+ $('#toggle path').setAttribute('d',start!==null?'M6 5h3v14H6ZM15 5h3v14h-3Z':'M6 4L19 12 6 20Z')
+}
+function reset(){finished=false;start=null;elapsed=0;draw()}
+function tick(){
+ if(start===null)return record()
+ const previous=elapsed
+ elapsed=Math.max(previous,Date.now()-start)
+ if(done())elapsed=limit()
+ record(start+previous,start+elapsed,done())
+ if(done()){
+ elapsed=limit()
+ start=null
+ if(audio){
+ const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
+ note.frequency.value=660
+ gain.gain.setValueAtTime(.13,t)
+ gain.gain.exponentialRampToValueAtTime(.0001,t+1.6)
+ note.connect(gain).connect(audio.destination)
+ note.start();note.stop(t+1.6)
+ }
+ }
+ draw()
+}
+setInterval(tick,200)
+action.onclick=()=>{
+ if(start!==null){tick();start=null}
+ else{
+ if(done())reset()
+ start=Date.now()-elapsed
+ try{audio??=new AudioContext();audio.resume()}catch{}
+ }
+ draw()
+}
+$('#reset').onclick=()=>{tick();reset()}
+window.addEventListener('pagehide',tick)
+modes.forEach((b,i)=>b.onclick=()=>{
+ if(mode===i)return
+ tick()
+ mode=i
+ modes.forEach((btn,j)=>btn.setAttribute('aria-pressed',j===mode))
+ reset()
+})
+selects.forEach((select,i)=>select.onchange=()=>secs[i].disabled=fields[i].disabled=!!select.selectedIndex)
+$('output').onkeydown=e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#edit').click()}
+}
+$('output').onclick=$('#edit').onclick=$('#settings').onclick=()=>{
+ fields.forEach((f,i)=>{
+ f.value=minutes[i]
+ secs[i].value=extra[i]
+ selects[i].selectedIndex=Number(up[i])
+ selects[i].onchange()
+ })
+ modal.showModal()
+ if(up[mode])selects[mode].focus()
+ else{fields[mode].focus();fields[mode].select()}
+}
+$('form button').onclick=()=>modal.close()
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ tick()
+ for(const i of [0,1]){
+  if(!selects[i].selectedIndex && !fields[i].valueAsNumber && !secs[i].valueAsNumber){
+   fields[i].setCustomValidity('Set at least one second.')
+   fields[i].reportValidity()
+   fields[i].setCustomValidity('')
+   return
+  }
+ }
+ const old=limit(),direction=up[mode]
+ up=selects.map(s=>!!s.selectedIndex)
+ extra=secs.map((f,i)=>up[i]?extra[i]:f.valueAsNumber)
+ minutes=fields.map((f,i)=>up[i]?minutes[i]:f.valueAsNumber)
+ try{localStorage.steady=JSON.stringify({minutes,up,extra})}catch{}
+ if(old!==limit()||direction!==up[mode])reset()
+ modal.close()
+}
+draw()
+</script>
+</html>
