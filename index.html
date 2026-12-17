@@ -54,8 +54,28 @@ dl{display:flex;justify-content:space-between;gap:12px}
 dt{margin-top:12px;font-size:13px}
 dd{font-size:21px}
 }
+
+#expand{pointer-events:auto}
+#expand svg{width:21px;height:21px}
+#expand:hover{color:var(--yellow)}
+header{position:fixed;padding:12px 18px}
+.wide main{height:100dvh;min-height:0;padding:0;overflow:hidden}
+.wide aside,.wide nav,.wide #settings,.wide #edit{display:none}
+.wide section{margin:0;width:min(94vw,94dvh);min-width:0}
+.wide main>.row{position:absolute;top:67%;transform:translateY(-50%)}
+.wide #toggle,.wide #reset{height:42px;font-size:15px}
+.wide #toggle{width:110px}
+.wide #reset{width:42px}
+.wide #finish{position:absolute;bottom:3%;background:#111;margin:0;height:36px}
+.wide header,.wide main>.row,.wide #finish{transition:opacity .2s}
+.wide.quiet header,.wide.quiet main>.row,.wide.quiet #finish{opacity:0;pointer-events:none}
+.wide.quiet #expand,.wide.quiet output{pointer-events:none}
+.wide.quiet main{cursor:none}
+@media(max-aspect-ratio:3/4){.wide main>.row{top:calc(50% + 20vw)}}
+@media(max-height:480px){.wide main>.row{top:73%}.wide #finish{left:4px;font-size:13px}}
 </style>
 <header>
+<button id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 <button id="settings" aria-label="Timer settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button></header>
 <main>
 <nav aria-label="Timer mode"><button aria-pressed="true">Focus</button><button aria-pressed="false">Rest</button></nav>
@@ -125,6 +145,7 @@ $('#finish').onclick=()=>{
  }
 }
 function draw(){
+ if(start===null)document.documentElement.classList.remove("quiet")
  $('#finish').hidden=mode!==0||!up[0]||!elapsed||finished
  const seconds=up[mode]?Math.floor(elapsed/1000):Math.ceil((limit()-elapsed)/1000)
  const time=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -216,5 +237,41 @@ $('form').onsubmit=e=>{
  modal.close()
 }
 draw()
+
+const expand=$('#expand'), root=document.documentElement
+const corners=$('#expand path'), openIcon=corners.getAttribute('d')
+let idle
+function reveal(){
+ clearTimeout(idle)
+ root.classList.remove('quiet')
+ if(root.classList.contains('wide') && start!==null && !modal.open)
+  idle=setTimeout(()=>{if(start!==null)root.classList.add('quiet')},2800)
+}
+function setWide(on){
+ root.classList.toggle('wide',on)
+ expand.title=on?'Exit full screen':'Full screen'
+ expand.setAttribute('aria-label',expand.title)
+ expand.setAttribute('aria-pressed',String(on))
+ corners.setAttribute('d',on?'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5':openIcon)
+ if(on)window.scrollTo(0,0)
+ reveal()
+}
+expand.onclick=async()=>{
+ if(root.classList.contains('wide')){
+  if(document.fullscreenElement)await document.exitFullscreen()
+  setWide(false)
+ }else{
+  setWide(true)
+  // Keep the enlarged layout when native fullscreen is unavailable.
+  try{await root.requestFullscreen()}catch{}
+ }
+}
+document.addEventListener('fullscreenchange',()=>setWide(!!document.fullscreenElement))
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && !modal.open && root.classList.contains('wide'))expand.click()
+})
+for(const event of ['pointermove','pointerdown','keydown','click','focusin'])
+ document.addEventListener(event,reveal)
+modal.addEventListener('close',reveal)
 </script>
 </html>
