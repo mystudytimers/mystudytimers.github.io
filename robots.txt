@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mystudytimers.github.io/sitemap.xml
