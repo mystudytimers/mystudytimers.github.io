@@ -1,8 +1,31 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Steady · Study timer</title>
+<title>Free Online Study Timer &amp; Pomodoro Timer | My Study Timers</title>
+<meta name="description" content="Study in full screen with a free countdown or count-up timer. Set focus and rest intervals and track daily study time and completed sessions without signing in.">
+<link rel="canonical" href="https://mystudytimers.github.io/">
+<meta property="og:title" content="My Study Timers — Free Full-Screen Study Timer">
+<meta property="og:description" content="Set your focus and rest times, study in full screen and track today's progress.">
+<meta property="og:url" content="https://mystudytimers.github.io/">
+<meta property="og:type" content="website">
+<script>
+const measurement='G-V8F2Y6C38H'
+const pageName=document.title
+function allowAnalytics(){
+ if(document.getElementById('ga4'))return
+ window.dataLayer=window.dataLayer||[]
+ window.gtag=function(){dataLayer.push(arguments)}
+ gtag('js',new Date())
+ gtag('config',measurement,{page_title:pageName,allow_google_signals:false,allow_ad_personalization_signals:false})
+ const tag=document.createElement('script')
+ tag.id='ga4'
+ tag.async=true
+ tag.src='https://www.googletagmanager.com/gtag/js?id='+measurement
+ document.head.appendChild(tag)
+}
+</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#000;color:#f5f5f5;font:16px Arial,sans-serif;--yellow:#ffda36;color-scheme:dark}
@@ -73,7 +96,21 @@ header{position:fixed;padding:12px 18px}
 .wide.quiet main{cursor:none}
 @media(max-aspect-ratio:3/4){.wide main>.row{top:calc(50% + 20vw)}}
 @media(max-height:480px){.wide main>.row{top:73%}.wide #finish{left:4px;font-size:13px}}
+.wide footer{display:none}
+footer{color:#bbb;font-size:14px;text-align:center;padding:12px}
+footer button{width:auto;padding:0 14px;font-size:14px}
+#choices{max-width:550px;margin:auto;line-height:1.45}
+#choices .row button{background:#262626;color:var(--yellow)}
+#privacy{margin:auto;height:32px}
+#notice:not([hidden]){margin:auto;width:min(94vw,570px);padding:14px;background:#151515;border:1px solid #444;border-radius:16px}
+body:has(#notice:not([hidden])) main{min-height:max(560px,calc(100svh - 180px));padding:70px 0 10px}
+body:has(#notice:not([hidden])){display:flex;flex-direction:column} body:has(#notice:not([hidden])) footer{order:-1;padding-top:66px} body:has(#notice:not([hidden])) main{padding-top:12px} body:has(#notice:not([hidden])) #privacy{display:none}
+.wide body main{min-height:0!important}
+h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 </style>
+</head>
+<body>
+<h1>My Study Timers — Free online study and Pomodoro timer</h1>
 <header>
 <button id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 <button id="settings" aria-label="Timer settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button></header>
@@ -96,6 +133,13 @@ header{position:fixed;padding:12px 18px}
 <div><dt>Sessions completed</dt><dd id="sessions">0</dd></div>
 </dl></aside>
 </main>
+<footer hidden>
+<button id="privacy">Analytics preferences</button>
+<div id="notice" hidden><div id="choices">
+Allow Google Analytics cookies to measure visits and how people use this site? Your timer works either way. Study totals stay in your browser. Change your choice under Analytics preferences.
+<div class="row"><button id="decline">Decline</button><button id="accept">Allow analytics</button></div>
+</div></div>
+</footer>
 <dialog><form><h2>Timer settings</h2><label>Focus<select><option>Countdown</option><option>Count up</option></select></label><label>Minutes<input type="number" min="0" max="999" required></label><label>Seconds<input class="sec" type="number" min="0" max="59" required></label><label>Rest<select><option>Countdown</option><option>Count up</option></select></label><label>Minutes<input type="number" min="0" max="999" required></label><label>Seconds<input class="sec" type="number" min="0" max="59" required></label><div class="row"><button type="button">Cancel</button><button class="primary">Save</button></div></form></dialog>
 <script>
 const $=s=>document.querySelector(s), modes=[...document.querySelectorAll('nav button')], fields=[...document.querySelectorAll('input:not(.sec)')]
@@ -157,7 +201,7 @@ function draw(){
  const arc=fraction===1?'M200 6 A194 194 0 1 1 200 394 A194 194 0 1 1 200 6':
   fraction<=0?'':'M200 6 A194 194 0 '+Number(fraction>.5)+' 1 '+(200+194*Math.sin(angle))+' '+(200-194*Math.cos(angle))
  $('#ring').setAttribute('d',arc)
- document.title=time+' · '+modes[mode].textContent+' · Steady'
+ document.title=start===null && !elapsed?pageName:time+' · '+modes[mode].textContent+' · My Study Timers'
  $('span').textContent=start!==null?'Pause':done()?'Restart':elapsed?'Resume':'Start'
  $('#toggle path').setAttribute('d',start!==null?'M6 5h3v14H6ZM15 5h3v14h-3Z':'M6 4L19 12 6 20Z')
 }
@@ -274,4 +318,25 @@ for(const event of ['pointermove','pointerdown','keydown','click','focusin'])
  document.addEventListener(event,reveal)
 modal.addEventListener('close',reveal)
 </script>
+<script>
+if(location.hostname==='mystudytimers.github.io'){
+ const notice=$('#notice')
+ let preference
+ try{preference=localStorage.analyticsChoice}catch{}
+ $('footer').hidden=false
+ notice.hidden=!!preference
+ if(preference==='yes')allowAnalytics()
+ $('#privacy').onclick=()=>{notice.hidden=false;$('#decline').focus()}
+ function choose(value){
+  try{localStorage.analyticsChoice=value}catch{}
+  notice.hidden=true
+  window['ga-disable-'+measurement]=value==='no'
+  if(value==='yes')allowAnalytics()
+  else if(window.gtag)gtag('consent','update',{analytics_storage:'denied'})
+ }
+ $('#accept').onclick=()=>choose('yes')
+ $('#decline').onclick=()=>choose('no')
+}
+</script>
+</body>
 </html>
